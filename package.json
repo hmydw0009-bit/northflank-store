@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2"},"description":"Small Arabic store ready for Northflank - always-on, port 3000","engines":{"node":">=18"},"main":"server.js","name":"northflank-store","scripts":{"start":"node server.js"},"version":"1.0.0"}
