@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر صغير - شغال 24/7</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f8fafc;margin:0;color:#0f172a}
+header{background:#16a34a;color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:24px} header p{margin:6px 0 0;opacity:.9}
+.search{max-width:600px;margin:16px auto;padding:0 16px;display:flex;gap:8px}
+.search input{flex:1;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px}
+.cats{max-width:900px;margin:0 auto;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap}
+.cats button{padding:8px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+.cats button.active{background:#16a34a;color:#fff;border-color:#16a34a}
+.grid{max-width:900px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
+.card h3{margin:0 0 6px;font-size:17px}.price{font-weight:bold;font-size:18px}.old{color:#94a3b8;text-decoration:line-through;font-size:14px;margin-right:8px}
+.card button{width:100%;margin-top:10px;background:#16a34a;color:#fff;border:0;padding:10px;border-radius:10px;font-size:15px;cursor:pointer}
+.cart{position:fixed;bottom:16px;left:16px;right:16px;max-width:600px;margin:auto;background:#0f172a;color:#fff;border-radius:14px;padding:14px;display:none}
+.cart.show{display:block}
+.cart button{background:#22c55e;color:#052e16;border:0;padding:10px 14px;border-radius:10px;font-weight:bold;cursor:pointer}
+form input{width:100%;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box}
+#orders{max-width:900px;margin:0 auto 80px;padding:0 16px}
+</style>
+</head>
+<body>
+<header><h1>🏪 متجر صغير</h1><p>شغال 24/7 • توصيل 15 جنيه • الدفع عند الاستلام</p></header>
+<div class="search"><input id="q" placeholder="ابحث عن منتج... أرز، شاي، قهوة..." oninput="render()"><a href="scanner.html" style="background:#16a34a;color:#fff;padding:12px 16px;border-radius:12px;text-decoration:none;white-space:nowrap">📷 مسح باركود</a></div>
+<div class="cats" id="cats"></div>
+<div class="grid" id="grid"></div>
+<div id="orders"><h2>طلباتي</h2><div id="orderList">لسه مفيش طلبات.</div></div>
+<div class="cart" id="cartBar">
+  <div id="cartText"></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <input id="cname" placeholder="الاسم" style="flex:1;padding:10px;border-radius:10px;border:0">
+    <input id="caddr" placeholder="العنوان" style="flex:1;padding:10px;border-radius:10px;border:0">
+    <button onclick="checkout()">إتمام الطلب</button>
+  </div>
+</div>
+<script>
+const products=[
+{id:1,name:'أرز مصري فاخر 5ك',price:120,old:140,cat:'بقالة'},
+{id:2,name:'زيت عباد الشمس 1ل',price:85,old:95,cat:'بقالة'},
+{id:3,name:'شاي أحمر 100 كيس',price:65,old:75,cat:'مشروبات'},
+{id:4,name:'قهوة تركي 200ج',price:95,old:110,cat:'مشروبات'},
+{id:5,name:'سكر أبيض 1ك',price:35,old:40,cat:'بقالة'},
+{id:6,name:'مناديل ورقية 5 علب',price:55,old:65,cat:'منظفات'},
+{id:7,name:'صابون سائل 1ل',price:45,old:55,cat:'منظفات'},
+{id:8,name:'مكرونة 500ج',price:18,old:22,cat:'بقالة'},
+{id:9,name:'لبن بودرة 400ج',price:110,old:125,cat:'بقالة'},
+{id:10,name:'عسل نحل 500ج',price:150,old:175,cat:'بقالة'},
+{id:11,name:'نسكافيه 200ج',price:130,old:145,cat:'مشروبات'},
+{id:12,name:'مسحوق غسيل 2ك',price:90,old:105,cat:'منظفات'}
+];
+let cart={}, filter='الكل';
+const cats=['الكل','بقالة','مشروبات','منظفات'];
+document.getElementById('cats').innerHTML=cats.map(c=>`<button class="${c===filter?'active':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+function setCat(c){filter=c;document.querySelectorAll('.cats button').forEach(b=>b.classList.toggle('active',b.textContent===c));render();}
+function render(){
+  const q=(document.getElementById('q').value||'').trim();
+  const list=products.filter(p=>(filter==='الكل'||p.cat===filter)&&(!q||p.name.includes(q)));
+  document.getElementById('grid').innerHTML=list.map(p=>`
+    <div class="card"><h3>${p.name}</h3><div><span class="price">${p.price} ج.م</span><span class="old">${p.old} ج.م</span></div><div style="color:#64748b;font-size:13px">${p.cat}</div>
+    <button onclick="add(${p.id})">أضف للسلة</button></div>`).join('')||'<p>مفيش منتجات مطابقة.</p>';
+  updateCart();
+}
+function add(id){cart[id]=(cart[id]||0)+1;updateCart();}
+function updateCart(){
+  const count=Object.values(cart).reduce((a,b)=>a+b,0);
+  const total=Object.entries(cart).reduce((s,[id,n])=>s+products.find(p=>p.id==id).price*n,0);
+  const bar=document.getElementById('cartBar');
+  if(count>0){bar.classList.add('show');document.getElementById('cartText').textContent=`السلة: ${count} منتجات • الإجمالي ${total} ج.م + توصيل 15 ج.م = ${total+15} ج.م`; }
+  else bar.classList.remove('show');
+}
+function checkout(){
+  const name=document.getElementById('cname').value.trim();
+  const addr=document.getElementById('caddr').value.trim();
+  if(!name||!addr){alert('اكتب الاسم والعنوان الأول');return;}
+  const items=Object.entries(cart).map(([id,n])=>{const p=products.find(x=>x.id==id);return p.name+' × '+n;});
+  const total=Object.entries(cart).reduce((s,[id,n])=>s+products.find(p=>p.id==id).price*n,0)+15;
+  const order=`طلب #${Date.now().toString().slice(-5)} - ${name} - ${addr} - ${items.join('، ')} - الإجمالي ${total} ج.م - جديد`;
+  document.getElementById('orderList').innerHTML='<p>'+order+'</p>'+document.getElementById('orderList').innerHTML;
+  cart={};updateCart();alert('تم استلام طلبك! شكراً '+name);
+}
+render();
+</script>
+</body>
+</html>
